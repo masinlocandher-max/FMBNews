@@ -173,7 +173,7 @@ function articlePublicUrl(article) {
 
 async function listPublishedArticles({ limit = 1000, since = '', archiveState = 'current' } = {}) {
   const endpoint = new URL(`${CMS_URL}/rest/v1/news_articles`);
-  endpoint.searchParams.set('select', 'slug,title,seo_description,deck,summary,published_at,updated_at,canonical_path,category,is_archived');
+  endpoint.searchParams.set('select', 'slug,title,seo_description,deck,summary,published_at,updated_at,canonical_path,category,region,image_url,is_archived');
   endpoint.searchParams.set('status', 'eq.published');
   if (archiveState === 'current') endpoint.searchParams.set('is_archived', 'eq.false');
   if (archiveState === 'archived') endpoint.searchParams.set('is_archived', 'eq.true');
@@ -291,7 +291,7 @@ async function serveMergedCmsSitemap(request, env, searchParams) {
 
 async function lookupPublishedArticle(slug) {
   const endpoint = new URL(`${CMS_URL}/rest/v1/news_articles`);
-  endpoint.searchParams.set('select', 'slug,title,seo_title,seo_description,deck,summary,image_url,published_at,updated_at,canonical_path,author_line,category,region,is_archived');
+  endpoint.searchParams.set('select', 'slug,title,seo_title,seo_description,deck,summary,image_url,published_at,updated_at,canonical_path,author_line,category,region,is_archived,kicker,body,content_json,sources_json,image_metadata,image_credit');
   endpoint.searchParams.set('slug', `eq.${slug}`);
   endpoint.searchParams.set('status', 'eq.published');
   endpoint.searchParams.set('limit', '1');
@@ -305,6 +305,92 @@ async function lookupPublishedArticle(slug) {
   if (!response.ok) throw new Error(`FMB CMS metadata lookup failed (${response.status})`);
   const rows = await response.json();
   return Array.isArray(rows) ? rows[0] || null : null;
+}
+
+const FALLBACK_IMAGE = '/news/assets/images/news/fmb-news-editorial-fallback.svg';
+const publishedDate = new Intl.DateTimeFormat('en-PH', {
+  timeZone: 'Asia/Manila', year: 'numeric', month: 'long', day: 'numeric',
+});
+
+function validHttps(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+
+function publicImage(value) {
+  const raw = String(value || '').trim();
+  return validHttps(raw.startsWith('/') && !raw.startsWith('//') ? CANONICAL_ORIGIN + raw : raw) || FALLBACK_IMAGE;
+}
+
+function articleLabel(article) {
+  return article.kicker || [article.region, article.category].filter(Boolean).join(' · ') || 'FMB News';
+}
+
+function renderArticleBody(article) {
+  const h = escapeHtml;
+  const paragraphs = (items) => items.filter(p => typeof p === 'string' && p.trim()).map(p => `<p>${h(p)}</p>`).join('');
+  const sections = Array.isArray(article.content_json?.sections)
+    ? article.content_json.sections.map(sec => {
+      const copy = paragraphs(Array.isArray(sec?.paragraphs) ? sec.paragraphs : []);
+      return copy ? `<section class="cms-article-section">${sec.heading ? `<h2>${h(sec.heading)}</h2>` : ''}${copy}</section>` : '';
+    }).join('')
+    : '';
+  const body = sections || paragraphs(String(article.body || '').split(/\n\s*\n/));
+  const sources = (Array.isArray(article.sources_json) ? article.sources_json : []).map(entry => {
+    const source = typeof entry === 'string' ? { url: entry, publisher: 'Source' } : entry;
+    const url = validHttps(source?.url);
+    return url ? `<li><a href="${h(url)}" target="_blank" rel="noopener noreferrer">${h([source.publisher, source.title].filter(Boolean).join(' · ') || url)}</a></li>` : '';
+  }).join('');
+  const date = new Date(article.published_at || 'invalid');
+  const byline = [article.author_line || 'FMB News Desk', Number.isNaN(date.getTime()) ? '' : publishedDate.format(date)].filter(Boolean).join(' · ');
+  const image = article.image_metadata || {};
+  const imageSource = validHttps(image.sourceUrl);
+  const credit = [...new Set([image.creator || article.image_credit, image.license, image.width && image.height ? `${image.width} × ${image.height}` : ''].filter(Boolean))];
+  const caption = image.caption || article.image_credit || (article.image_url ? '' : 'FMB News editorial visual');
+  const creditText = [...credit.map(h), imageSource ? `<a href="${h(imageSource)}" target="_blank" rel="noopener noreferrer">${h(image.source || 'Image source')}</a>` : image.source && !credit.includes(image.source) ? h(image.source) : ''].filter(Boolean).join(' · ');
+  const archive = article.is_archived ? '<aside class="cms-archive-notice" data-fmb-archive-notice="true"><strong>FMB News Public Archive</strong><p>This report is preserved for the public record and is not part of the current news feed.</p><a href="/news/archive/">Browse the archive</a></aside>' : '';
+  return `<article class="cms-article"><header class="cms-article-header"><div class="cms-kicker">${h(articleLabel(article))}</div><h1>${h(article.title)}</h1>${article.deck || article.summary ? `<p class="cms-deck">${h(article.deck || article.summary)}</p>` : ''}<div class="cms-byline">${h(byline)}</div></header>${archive}<figure><img src="${h(publicImage(article.image_url))}" alt="${h(image.alt || article.title)}" loading="eager">${caption || creditText ? `<figcaption>${caption ? `<div class="cms-image-caption">${h(caption)}</div>` : ''}${creditText ? `<div class="cms-image-credit">${creditText}</div>` : ''}</figcaption>` : ''}</figure><div class="cms-article-body">${body}</div>${sources ? `<aside class="cms-sources"><h2>Sources</h2><ul>${sources}</ul></aside>` : ''}</article>`;
+}
+
+function hydratedHtml(template, html, cacheControl) {
+  const headers = new Headers(template.headers);
+  for (const key of ['Content-Length', 'Content-Encoding', 'ETag', 'Last-Modified']) headers.delete(key);
+  return withWorkerMarker(new Response(html, { status: 200, headers }), { 'Cache-Control': cacheControl });
+}
+
+async function serveCmsHome(request, env) {
+  const template = await serveAsset(request, env, '/news/');
+  if (request.method !== 'GET' || template.status !== 200) return template;
+  try {
+    const [lead, ...rest] = await listPublishedArticles({ limit: 6 });
+    if (!lead?.title || !lead?.slug) return template;
+    const h = escapeHtml;
+    const path = h(new URL(articlePublicUrl(lead)).pathname);
+    const title = h(lead.title);
+    const deck = h(lead.deck || lead.summary || '');
+    const label = h(articleLabel(lead));
+    const image = h(publicImage(lead.image_url));
+    const rows = rest.filter(a => a.title && a.slug).map(article => `<a class="fmb-app-story-row" href="${h(new URL(articlePublicUrl(article)).pathname)}"><img src="${h(publicImage(article.image_url))}" alt="" loading="lazy"><div class="fmb-app-story-copy"><div class="fmb-app-story-meta"><span>${h(articleLabel(article))}</span></div><h3>${h(article.title)}</h3></div></a>`).join('');
+    const mobile = (markup) => markup
+      .replace(/(<img class="fmb-editorial-mobile-lead-image" src=")[^"]*(" alt=")[^"]*"/, (_, a, b) => a + image + b + title + '"')
+      .replace(/(<span class="fmb-editorial-mobile-kicker">).*?(<\/span>)/, (_, a, b) => a + label + b)
+      .replace(/(<h1 data-fmb-greeting-line>).*?(<\/h1>)/, (_, a, b) => a + title + b)
+      .replace(/(<p class="fmb-approved-hero-deck">).*?(<\/p>)/, (_, a, b) => a + deck + b)
+      .replace(/(<div class="fmb-approved-hero-cta">)<a[^>]*>.*?<\/a>/, (_, a) => a + `<a href="${path}">Read the full story</a>`);
+    let html = await template.clone().text();
+    html = html
+      .replace(/<section class="fmb-app-brand-hero"[\s\S]*?<\/section>/, mobile)
+      .replace(/<a class="editorial-lead-story"[\s\S]*?<\/a>/, () => `<a class="editorial-lead-story" href="${path}"><img class="editorial-lead-image" src="${image}" alt="" fetchpriority="high"><span class="editorial-kicker">${label}</span><h1>${title}</h1><p>${deck}</p><span class="product-link">Read the full story <b>›</b></span></a>`)
+      .replace(/<div class="fmb-app-story-list">[\s\S]*?<\/div>\s*<\/section>/, () => `<div class="fmb-app-story-list">${rows}</div></section>`);
+    const next = rest.find(a => a.title && a.slug);
+    if (next) {
+      const nextPath = h(new URL(articlePublicUrl(next)).pathname);
+      html = html.replace(/<a class="network-product news"[\s\S]*?<\/a>/, () => `<a class="network-product news" href="${nextPath}"><h2>Latest stories</h2><h3 class="editorial-product-headline">${h(next.title)}</h3><p>${h(next.deck || next.summary || '')}</p><span class="product-link">Read the full story <b>›</b></span></a>`);
+    }
+    return hydratedHtml(template, html, 'public, max-age=60, stale-while-revalidate=300');
+  } catch { return template; }
 }
 
 function injectArticleMetadata(html, article, slug) {
@@ -384,10 +470,7 @@ async function serveCmsReader(request, env, slug, searchParams) {
   });
   const template = await env.ASSETS.fetch(templateRequest);
   if (!lookupSucceeded) {
-    return withWorkerMarker(template, {
-      'X-Robots-Tag': 'noindex, follow',
-      'Cache-Control': 'private, no-store, max-age=0',
-    });
+    return withWorkerMarker(new Response('<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Temporarily unavailable | FMB News</title><main><h1>This article is temporarily unavailable</h1><p>Please try again shortly, or <a href="/news/">return to FMB News</a>.</p></main></html>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } }), { 'Retry-After': '60', 'Cache-Control': 'no-store' });
   }
 
   const body = await template.text();
@@ -401,13 +484,12 @@ async function serveCmsReader(request, env, slug, searchParams) {
     });
   }
 
-  const rendered = injectArticleMetadata(body, article, slug);
-  return withWorkerMarker(new Response(rendered, {
-    status: 200,
-    headers: template.headers,
-  }), {
+  const rendered = injectArticleMetadata(body, article, slug).replace(
+    /<div data-cms-article><p class="cms-loading">[^<]*<\/p><\/div>/,
+    () => `<div data-cms-article data-server-rendered="true">${renderArticleBody(article)}</div>`,
+  );
+  return withWorkerMarker(hydratedHtml(template, rendered, 'public, max-age=60, stale-while-revalidate=300'), {
     'X-Robots-Tag': 'index, follow, max-image-preview:large',
-    'Cache-Control': 'public, max-age=60, stale-while-revalidate=300',
   });
 }
 
@@ -442,6 +524,9 @@ export default {
       return withWorkerMarker(Response.redirect(url.toString(), 308));
     }
 
+    if (url.pathname === '/news/') {
+      return serveCmsHome(request, env);
+    }
     if (url.pathname === '/news/feed.xml') {
       return serveCmsFeed(request, env);
     }
