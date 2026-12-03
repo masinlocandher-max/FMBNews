@@ -216,6 +216,8 @@
 
     const mobileLead = mobile?.querySelector('.fmb-app-brand-hero');
     if (mobileLead) {
+      const cta = mobileLead.querySelector('.fmb-approved-hero-cta a');
+      if (cta) { cta.href = leadHref; cta.textContent = 'Read the full story'; }
       const image = mobileLead.querySelector('.fmb-editorial-mobile-lead-image');
       if (image) {
         image.src = lead.image_url || plateFor(lead.slug || lead.title);
@@ -413,7 +415,7 @@
 
   async function renderArticleReader() {
     const mount = document.querySelector('[data-cms-article]');
-    if (!mount) return;
+    if (!mount || mount.dataset.serverRendered === 'true') return;
     const pathMatch = location.pathname.match(/\/news\/read\/([^/]+)\/?$/i);
     const prettyMatch = location.pathname.match(/^\/news\/([^/]+)\/?$/i);
     const querySlug = new URLSearchParams(location.search).get('slug');
