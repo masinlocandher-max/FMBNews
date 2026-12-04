@@ -13,6 +13,7 @@ async function waitForServer(){
 }
 
 const tests=[
+  'scripts/browser-qa-newsroom-edition.mjs',
   'scripts/browser-qa-editorial-mobile-v2.mjs',
   'scripts/browser-qa-crossword-ux.mjs',
   'scripts/browser-qa-home-motion.mjs',
