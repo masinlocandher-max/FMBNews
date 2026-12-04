@@ -79,7 +79,7 @@
 
   function desktopControl(){
     if(document.querySelector('[data-fmb-theme-control]'))return;
-    const host=document.querySelector('.publication-header-inner,.mast>.shell,.mast-row,.fnc-header-row,.nc-nav-shell,.brief-network-row');
+    const host=document.querySelector('.fmb-edition-actions,.publication-header-inner,.mast>.shell,.mast-row,.fnc-header-row,.nc-nav-shell,.brief-network-row');
     if(!host)return;
     const button=document.createElement('button');
     button.type='button';

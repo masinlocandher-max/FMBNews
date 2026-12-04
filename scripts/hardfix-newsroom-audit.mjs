@@ -61,7 +61,7 @@ function dailyBriefFixes(html,relative){
     .replace(/<meta property="og:title" content="[^"]*">/i,'<meta property="og:title" content="FMB Daily Brief | Daily Briefing for Filipinos">')
     .replace(/FMB Brief is the daily FMB News newsletter:/g,'FMB Daily Brief is the daily Filipino Media Bulletin briefing:');
   if(!html.includes('data-fmb-live-brief')){
-    html=html.replace('<div class="brief-issue-list">','<div class="brief-issue-list"><a class="brief-issue" data-fmb-live-brief href="/news/fmb-brief/live/"><time>LIVE</time><div><h2>Today’s FMB Daily Brief</h2><p>The current briefing from the FMB News publishing system. Dated editions remain preserved below as the archive of record.</p></div><img src="/assets/images/mobile/fmb-daily-brief-mug.jpg" alt="FMB Daily Brief" loading="eager"></a>');
+    html=html.replace('<div class="brief-issue-list">','<div class="brief-issue-list"><a class="brief-issue" data-fmb-live-brief href="/news/fmb-brief/live/"><span class="edition-archive-label">LATEST</span><div><h2>Latest Daily Brief</h2><p>Read the latest published edition. Earlier editions are listed below.</p></div><img src="/assets/images/mobile/fmb-daily-brief-mug.jpg" alt="FMB Daily Brief" loading="eager"></a>');
   }
   return html;
 }
