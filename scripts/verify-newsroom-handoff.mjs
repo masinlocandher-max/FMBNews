@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {checkNewsroomHandoff as check} from './check-newsroom-handoff.mjs';
+const basics={title:'One verified story',deck:'The context in one sentence.',canonical_path:'/news/one-verified-story/'};
+const photo={kind:'photo',creator:'Photographer',license:'CC BY 4.0',alt:'A vegetable stall',caption:'File photo of the market.',source_url:'https://example.com/photo-source'};
+const article={...basics,body:'Full article body',sources_json:[{url:'https://example.com/reference'}],image_url:'/news/assets/news/photo.jpg',image_metadata:photo};
+assert.deepEqual(check(article),[]);
+assert(check({...article,body:'',image_metadata:{...photo,kind:'illustration'}}).some(i=>i.includes('full article')));
+assert(check({...article,image_metadata:{...photo,kind:'illustration'}}).some(i=>i.includes('not a photo')));
+assert(check({...article,sources_json:[{url:'javascript:alert(0)'}]}).some(i=>i.includes('credible source')));
+const edition={...basics,edition_type:'brief',canonical_path:'/news/fmb-brief/live/',edition_date:'2026-12-04',entries:[{headline:'One entry',verified_fact:'One verified fact',source_links:['https://example.com/official']}]};
+assert.deepEqual(check(edition),[]);
+assert.equal(check({...edition,edition_date:'2026-02-30',entries:[{headline:'Incomplete'}]}).length,2);
+console.log('Newsroom preflight reports incomplete drafts, sources and photo metadata without writing or publishing.');

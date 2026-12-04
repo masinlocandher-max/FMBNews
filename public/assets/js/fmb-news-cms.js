@@ -513,14 +513,27 @@
   async function renderEdition(type) {
     const mount = document.querySelector('[data-cms-edition]');
     if (!mount || mount.dataset.cmsEdition !== type) return;
-    const edition = await latestEdition(type);
-    if (!edition) { mount.replaceChildren(el('p', 'cms-error', `No published ${type === 'worldwide' ? 'FMB Worldwide' : 'FMB Brief'} edition is available yet.`)); return; }
-    const entries = await editionEntries(edition.id);
+    const publication = type === 'worldwide' ? 'FMB Worldwide' : 'FMB Daily Brief';
+    const showFallback = message => {
+      const fallback = el('div', 'brief-live-empty');
+      fallback.appendChild(el('p', 'cms-error', message));
+      const link = el('a', '', 'Browse earlier editions');
+      link.href = type === 'worldwide' ? '/news/world/' : '/news/fmb-brief/';
+      fallback.appendChild(link);
+      mount.replaceChildren(fallback);
+    };
+    let edition, entries;
+    try {
+      edition = await latestEdition(type);
+      if (!edition) { showFallback(`No current ${publication} edition is available.`); return; }
+      entries = await editionEntries(edition.id);
+      if (!entries?.length) { showFallback(`This ${publication} edition has no published entries yet.`); return; }
+    } catch { showFallback(`We couldn’t load the latest ${publication}. Please try again shortly.`); return; }
 
-    document.title = `${edition.title} | ${type === 'worldwide' ? 'FMB Worldwide' : 'FMB Brief'}`;
+    document.title = `${edition.title} | ${publication}`;
     const wrapper = el('div', 'cms-edition');
     const header = el('header', 'cms-edition-header');
-    header.appendChild(el('div', 'cms-kicker', `${type === 'worldwide' ? 'FMB Worldwide' : 'FMB Brief'} · ${formatDate(`${edition.edition_date}T12:00:00+08:00`)}`));
+    header.appendChild(el('div', 'cms-kicker', `${publication} · ${formatDate(`${edition.edition_date}T12:00:00+08:00`)}`));
     header.appendChild(el('h1', '', edition.title));
     if (edition.deck) header.appendChild(el('p', 'cms-deck', edition.deck));
     wrapper.appendChild(header);

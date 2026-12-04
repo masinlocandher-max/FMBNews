@@ -13,9 +13,22 @@ const titles = [
 ];
 const articles = slugs.map((slug,i)=>({slug,title:titles[i],region:'Philippines',category:['Economy','Service guide','Science'][i],deck:'A short development with verified context and a useful next step.',published_at:'2026-12-04T02:00:00Z',content_json:{sections:[{heading:'In context',paragraphs:['Complete body already available without JavaScript.']}]}}));
 const realFetch = globalThis.fetch;
+let briefMode = 'ready';
+const dist = new URL(process.env.FMB_DIST_URL || '../dist/',import.meta.url);
+const pathInDist = p => new URL(p.replace(/^\//,''),dist);
 globalThis.fetch = async (input, ...args) => {
   const url = new URL(input.url || input);
   if (url.hostname !== 'wjnavdpppnhxbuydkrkd.supabase.co') return realFetch(input,...args);
+  if (url.pathname.endsWith('/news_editions')) {
+    if (briefMode === 'outage') return new Response(null,{status:502});
+    assert.equal(url.searchParams.get('status'),'eq.published');
+    assert.equal(url.searchParams.get('is_archived'),'eq.false');
+    return Response.json(briefMode === 'empty' ? [] : [{id:'edition-1',title:'The day in context',edition_date:'2026-12-04',deck:'A dated edition, never a promise of current publication.'}]);
+  }
+  if (url.pathname.endsWith('/news_edition_entries')) {
+    assert.equal(url.searchParams.get('edition_id'),'eq.edition-1');
+    return Response.json([{entry_key:'reader-test',section:'Philippines',headline:'One verified development',verified_fact:'The story is readable without JavaScript.',source_links:[{title:'Verified source',url:'https://example.com/source'}]}]);
+  }
   const slug = url.searchParams.get('slug');
   return Response.json(slug ? articles.filter(story=>slug === 'eq.'+story.slug) : articles);
 };
@@ -23,7 +36,7 @@ const env = {ASSETS:{async fetch(req){
   const p = new URL(req.url).pathname;
   const basename = p.endsWith('/') ? p+'index.html' : p;
   try {
-    const content = await readFile(new URL('../dist'+basename,import.meta.url));
+    const content = await readFile(pathInDist(basename));
     const type = p.endsWith('.css') ? 'text/css' : p.endsWith('.jpg') ? 'image/jpeg' : 'text/html';
     return new Response(content,{headers:{'Content-Type':type}});
   } catch { return new Response(null,{status:404}); }
@@ -45,7 +58,7 @@ try {
     await page.route('https://www.francinemariebautista.com/news/assets/**', async r=>{
       // Keep sign-off traffic local. The dedicated CI cover step verifies the JPEG files.
       const p = new URL(r.request().url()).pathname;
-      try { await r.fulfill({contentType:'image/jpeg',body:await readFile(new URL('../dist'+p,import.meta.url))}); }
+      try { await r.fulfill({contentType:'image/jpeg',body:await readFile(pathInDist(p))}); }
       catch { await r.abort(); }
     });
     await page.goto(home+'/news/');
@@ -72,6 +85,29 @@ try {
       assert.equal(await page.locator('.cms-article figure img').count(),1);
       assert(await page.locator('.cms-image-credit').isVisible());
     }
+    for (const path of ['/news/fmb-brief/','/news/fmb-brief/live/','/news/fmb-brief-october-3-2026/','/news/world/','/news/sports/','/news/explainer/','/news/fact-check/','/news/archive/','/news/search/','/news/about/','/news/horoscope/','/news/crossword/','/news/privacy/','/news/submit/']) {
+      const response = await page.goto(home+path,{waitUntil:'domcontentloaded'});
+      assert.equal(response.status(),200,path);
+      assert.equal(await page.locator('[data-newsroom-shell]').count(),1,path);
+      assert.equal(await page.locator('[data-newsroom-footer]').count(),1,path);
+      assert.equal(await page.locator('header.mast,footer.footer,.headline-ticker').count(),0,path);
+      assert(await page.locator('.fmb-edition-wordmark').isVisible(),path);
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),`horizontal overflow: ${path} at ${width}px`);
+      if (path.endsWith('fmb-brief/live/')) {
+        assert(await page.getByRole('heading',{name:'The day in context'}).isVisible());
+        assert(await page.getByText('The story is readable without JavaScript.').isVisible());
+        assert(await page.locator('#reader-test').isVisible());
+      }
+    }
+    if (width===390) {
+      for (const [mode,status,copy] of [['empty',200,'No current edition is available.'],['outage',503,'The latest edition couldn’t be loaded.']]) {
+        briefMode=mode;
+        assert.equal((await page.goto(home+'/news/fmb-brief/live/')).status(),status);
+        assert(await page.getByText(copy,{exact:false}).isVisible());
+        assert(await page.getByRole('link',{name:'Browse dated editions'}).isVisible());
+      }
+      briefMode='ready';
+    }
     await page.close();
   }
 } finally {
@@ -79,4 +115,4 @@ try {
   server.close();
   globalThis.fetch = realFetch;
 }
-console.log('Worker newsroom edition passed at 320, 390, 768 and 1440px with JS disabled: navigation, one lead, complete readers and photo credits.');
+console.log('Worker newsroom edition passed at 320, 390, 768 and 1440px with JS disabled: shared layouts, complete readers and photo credits, live and dated Brief, and failure states.');

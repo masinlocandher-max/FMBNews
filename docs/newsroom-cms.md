@@ -58,3 +58,38 @@ If Supabase has no published CMS content or a request fails, the repository's st
 ## Deployment model
 
 Content publishing occurs through Supabase. A hosting deployment is reserved for application changes such as design, routing, components, or publishing logic. The canonical public application route is `/news/`.
+
+## Newsroom handoff: one process for every issue
+
+1. **Draft once in the CMS.** Put a single report in `news_articles` and a
+   roundup in `news_editions` with ordered `news_edition_entries`. A roundup
+   can link an existing report instead of republishing it as a new article.
+   Search by topic/date and check canonical slugs before opening a new draft.
+2. **Check the evidence.** Record source links for every material claim, verify
+   dates in Manila time, and distinguish reported facts from what they mean.
+   Add verified update or correction notes when revising a published story.
+3. **Clear the picture.** Use one relevant owned or licensed photo per article.
+   Save the photo, source, rights, credit, alt and caption. Label a file photo
+   as such. For an edition, add matching photos and credits where cleared; do
+   not fill unknown image slots with artwork presented as a photograph.
+4. **Review before publication.** Inspect mobile and desktop, confirm title,
+   canonical URL, photo and credit are visible, and record editorial approval
+   before the editor changes the CMS status. Neither the site build nor this
+   template publishes a draft.
+5. **Verify the signed-out result.** Open the canonical article or latest
+   edition, follow its sources, check the image and share metadata, and verify
+   that the archive remains available. If anything fails, fix the CMS record
+   rather than editing a layout or republishing the same story.
+
+All production pages use the same publication chrome at the Worker boundary;
+article, desk, dated briefing and utility pages retain their own reading
+hierarchy. The latest Daily Brief renders the selected published, non-archived
+edition and its ordered entries on the server. It remains readable without
+JavaScript and links to the archive when no current edition is available.
+Keep dates and original article credits intact during layout work.
+
+Before editorial review, run `npm run newsroom:check -- path/to/draft.json` on
+a CMS-shaped draft export. For a Brief, include its ordered `entries`. For
+an article, add `image_metadata.kind: "photo"` and `image_metadata.source_url`
+to the export with the photo evidence. This flags missing fields and obvious
+unsafe links; it never verifies a claim or license and cannot publish.

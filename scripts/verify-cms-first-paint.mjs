@@ -74,7 +74,7 @@ assert.match(html, /FMB News Public Archive/);
 assert.equal((await get('/news/missing-story/')).status,404);
 assert.equal(await (await get('/news/archive/')).text(),'Existing archive');
 mode = 'empty';
-assert.match(await (await get('/news/')).text(),/A new FMB News starts here/);
+assert.match(await (await get('/news/')).text(),/No current stories yet/);
 mode = 'outage';
 response = await get('/news/current-story/');
 assert.equal(response.status,503);
