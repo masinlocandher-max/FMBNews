@@ -5,6 +5,9 @@ import worker from '../src/worker.js';
 const root = 'https://www.francinemariebautista.com';
 const home = await readFile(new URL('../dist/news/index.html', import.meta.url), 'utf8');
 const reader = await readFile(new URL('../dist/news/read/index.html', import.meta.url), 'utf8');
+const coveredSlug = 'house-system-loss-bill-january-fit-all-rates';
+const covered = {slug:coveredSlug,title:'Power bill covered',canonical_path:'/news/'+coveredSlug+'/'};
+const archived = {slug:'archived-story',title:'Archived story',is_archived:true,image_url:'https://example.com/archived.jpg',image_credit:'Original photographer'};
 const article = {
   slug: 'current-story', title: 'Current & verified', deck: 'A real first-paint deck',
   published_at: '2026-12-03T01:00:00Z', canonical_path: '/news/current-story/',
@@ -21,9 +24,9 @@ globalThis.fetch = async (input) => {
   const slug = url.searchParams.get('slug');
   if (!slug) {
     assert.equal(url.searchParams.get('is_archived'), 'eq.false');
-    return Response.json(mode === 'empty' ? [] : [article,second]);
+    return Response.json(mode === 'empty' ? [] : [article,second,covered]);
   }
-  return Response.json(slug === 'eq.current-story' ? [article] : []);
+  return Response.json(slug === 'eq.current-story' ? [article] : slug === 'eq.'+coveredSlug ? [covered] : slug === 'eq.archived-story' ? [archived] : []);
 };
 const env = { ASSETS: { async fetch(request) {
   const path = new URL(request.url).pathname;
@@ -38,11 +41,17 @@ let response = await get('/news/');
 assert.equal(response.status,200);
 assert.equal(response.headers.has('etag'),false);
 let html = await response.text();
-assert.equal((html.match(/<h1[^>]*>Current &amp; verified<\/h1>/g) || []).length, 2);
-assert.match(html,/fmb-approved-hero-cta"><a href="\/news\/current-story\/">Read the full story/);
-assert.match(html,/fmb-app-story-row" href="\/news\/other-story\/"/);
-assert.match(html,/network-product news" href="\/news\/other-story\/"/);
-assert.match(html,/\/news\/archive\//);
+assert.equal((html.match(/<h1[\s>]/g) || []).length, 1);
+assert.match(html, /class="fmb-newsroom-edition"/);
+assert.match(html, /<h1><a href="\/news\/current-story\/">Current &amp; verified<\/a><\/h1>/);
+assert.match(html, /class="primary" href="\/news\/current-story\/">Read the full story/);
+assert.match(html, /href="\/news\/other-story\/">Another headline/);
+assert.match(html, /\/news\/archive\//);
+assert.match(html, /cms-covers\/baesa-transmission.jpg/);
+assert.match(html, /Editorial illustration/);
+assert.doesNotMatch(html, /Design preview/);
+assert.equal((html.match(/data-fmb-newsletter-form/g) || []).length, 1);
+assert.match(html, /fmb-news-newsletter\.js/);
 response = await get('/news/current-story/');
 assert.equal(response.status,200);
 html = await response.text();
@@ -51,6 +60,17 @@ assert.match(html,/<h2>Full article<\/h2>/);
 assert.match(html,/First &lt;safe&gt; paragraph/);
 assert.match(html,/https:\/\/example.com\/source/);
 assert.doesNotMatch(html,/javascript:bad|Loading verified report/);
+assert.match(html, /Editorial illustration · FMB News/);
+html = await (await get('/news/'+coveredSlug+'/')).text();
+assert.match(html, /<figure><img src="https:\/\/www\.francinemariebautista\.com\/news\/assets\/images\/news\/cms-covers\/baesa-transmission.jpg"/);
+assert.match(html, /<meta property="og:image"[^>]+baesa-transmission.jpg/);
+assert.match(html, /Patrickroque01/);
+assert.match(html, /https:\/\/creativecommons.org\/licenses\/by-sa\/4.0\//);
+assert.match(html, /File photo: Power transmission towers/);
+html = await (await get('/news/archived-story/')).text();
+assert.match(html, /https:\/\/example.com\/archived.jpg/);
+assert.match(html, /Original photographer/);
+assert.match(html, /FMB News Public Archive/);
 assert.equal((await get('/news/missing-story/')).status,404);
 assert.equal(await (await get('/news/archive/')).text(),'Existing archive');
 mode = 'empty';

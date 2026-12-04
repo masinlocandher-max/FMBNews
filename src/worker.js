@@ -1,3 +1,6 @@
+import { renderNewsroomHome } from './newsroom-home.js';
+import { withClearedCover } from './newsroom-photos.js';
+
 const AI_AGENTS = [
   'GPTBot',
   'OAI-SearchBot',
@@ -173,7 +176,7 @@ function articlePublicUrl(article) {
 
 async function listPublishedArticles({ limit = 1000, since = '', archiveState = 'current' } = {}) {
   const endpoint = new URL(`${CMS_URL}/rest/v1/news_articles`);
-  endpoint.searchParams.set('select', 'slug,title,seo_description,deck,summary,published_at,updated_at,canonical_path,category,region,image_url,is_archived');
+  endpoint.searchParams.set('select', 'slug,title,seo_description,deck,summary,published_at,updated_at,canonical_path,category,region,image_url,image_credit,image_metadata,is_archived');
   endpoint.searchParams.set('status', 'eq.published');
   if (archiveState === 'current') endpoint.searchParams.set('is_archived', 'eq.false');
   if (archiveState === 'archived') endpoint.searchParams.set('is_archived', 'eq.true');
@@ -189,7 +192,7 @@ async function listPublishedArticles({ limit = 1000, since = '', archiveState = 
   });
   if (!response.ok) throw new Error(`FMB CMS article list failed (${response.status})`);
   const rows = await response.json();
-  return Array.isArray(rows) ? rows : [];
+  return Array.isArray(rows) ? rows.map(withClearedCover) : [];
 }
 
 async function serveCmsFeed(request, env) {
@@ -304,7 +307,7 @@ async function lookupPublishedArticle(slug) {
   });
   if (!response.ok) throw new Error(`FMB CMS metadata lookup failed (${response.status})`);
   const rows = await response.json();
-  return Array.isArray(rows) ? rows[0] || null : null;
+  return Array.isArray(rows) ? withClearedCover(rows[0]) || null : null;
 }
 
 const FALLBACK_IMAGE = '/news/assets/images/news/fmb-news-editorial-fallback.svg';
@@ -347,11 +350,19 @@ function renderArticleBody(article) {
   const byline = [article.author_line || 'FMB News Desk', Number.isNaN(date.getTime()) ? '' : publishedDate.format(date)].filter(Boolean).join(' · ');
   const image = article.image_metadata || {};
   const imageSource = validHttps(image.sourceUrl);
-  const credit = [...new Set([image.creator || article.image_credit, image.license, image.width && image.height ? `${image.width} × ${image.height}` : ''].filter(Boolean))];
-  const caption = image.caption || article.image_credit || (article.image_url ? '' : 'FMB News editorial visual');
-  const creditText = [...credit.map(h), imageSource ? `<a href="${h(imageSource)}" target="_blank" rel="noopener noreferrer">${h(image.source || 'Image source')}</a>` : image.source && !credit.includes(image.source) ? h(image.source) : ''].filter(Boolean).join(' · ');
+  const photo = publicImage(article.image_url);
+  const hasPhoto = photo !== FALLBACK_IMAGE;
+  const creator = image.creator || article.image_credit;
+  const credit = [...new Set([creator, image.width && image.height ? `${image.width} × ${image.height}` : ''].filter(Boolean))];
+  const licenseUrl = validHttps(image.licenseUrl);
+  const caption = hasPhoto ? image.caption || '' : 'Editorial illustration · FMB News. Not a documentary photograph.';
+  const creditText = hasPhoto ? [...credit.map(h),
+    image.license ? (licenseUrl ? `<a href="${h(licenseUrl)}" rel="license">${h(image.license)}</a>` : h(image.license)) : '',
+    imageSource ? `<a href="${h(imageSource)}" target="_blank" rel="noopener noreferrer">${h(image.source || 'Image source')}</a>` : image.source && !credit.includes(image.source) ? h(image.source) : '',
+    image.changes ? h(image.changes) : '',
+  ].filter(Boolean).join(' · ') : '';
   const archive = article.is_archived ? '<aside class="cms-archive-notice" data-fmb-archive-notice="true"><strong>FMB News Public Archive</strong><p>This report is preserved for the public record and is not part of the current news feed.</p><a href="/news/archive/">Browse the archive</a></aside>' : '';
-  return `<article class="cms-article"><header class="cms-article-header"><div class="cms-kicker">${h(articleLabel(article))}</div><h1>${h(article.title)}</h1>${article.deck || article.summary ? `<p class="cms-deck">${h(article.deck || article.summary)}</p>` : ''}<div class="cms-byline">${h(byline)}</div></header>${archive}<figure><img src="${h(publicImage(article.image_url))}" alt="${h(image.alt || article.title)}" loading="eager">${caption || creditText ? `<figcaption>${caption ? `<div class="cms-image-caption">${h(caption)}</div>` : ''}${creditText ? `<div class="cms-image-credit">${creditText}</div>` : ''}</figcaption>` : ''}</figure><div class="cms-article-body">${body}</div>${sources ? `<aside class="cms-sources"><h2>Sources</h2><ul>${sources}</ul></aside>` : ''}</article>`;
+  return `<article class="cms-article"><header class="cms-article-header"><div class="cms-kicker">${h(articleLabel(article))}</div><h1>${h(article.title)}</h1>${article.deck || article.summary ? `<p class="cms-deck">${h(article.deck || article.summary)}</p>` : ''}<div class="cms-byline">${h(byline)}</div></header>${archive}<figure><img src="${h(photo)}" alt="${h(hasPhoto ? image.alt || '' : '')}" loading="eager">${caption || creditText ? `<figcaption>${caption ? `<div class="cms-image-caption">${h(caption)}</div>` : ''}${creditText ? `<div class="cms-image-credit">${creditText}</div>` : ''}</figcaption>` : ''}</figure><div class="cms-article-body">${body}</div>${sources ? `<aside class="cms-sources"><h2>Sources</h2><ul>${sources}</ul></aside>` : ''}</article>`;
 }
 
 function hydratedHtml(template, html, cacheControl) {
@@ -366,29 +377,11 @@ async function serveCmsHome(request, env) {
   try {
     const [lead, ...rest] = await listPublishedArticles({ limit: 6 });
     if (!lead?.title || !lead?.slug) return template;
-    const h = escapeHtml;
-    const path = h(new URL(articlePublicUrl(lead)).pathname);
-    const title = h(lead.title);
-    const deck = h(lead.deck || lead.summary || '');
-    const label = h(articleLabel(lead));
-    const image = h(publicImage(lead.image_url));
-    const rows = rest.filter(a => a.title && a.slug).map(article => `<a class="fmb-app-story-row" href="${h(new URL(articlePublicUrl(article)).pathname)}"><img src="${h(publicImage(article.image_url))}" alt="" loading="lazy"><div class="fmb-app-story-copy"><div class="fmb-app-story-meta"><span>${h(articleLabel(article))}</span></div><h3>${h(article.title)}</h3></div></a>`).join('');
-    const mobile = (markup) => markup
-      .replace(/(<img class="fmb-editorial-mobile-lead-image" src=")[^"]*(" alt=")[^"]*"/, (_, a, b) => a + image + b + title + '"')
-      .replace(/(<span class="fmb-editorial-mobile-kicker">).*?(<\/span>)/, (_, a, b) => a + label + b)
-      .replace(/(<h1 data-fmb-greeting-line>).*?(<\/h1>)/, (_, a, b) => a + title + b)
-      .replace(/(<p class="fmb-approved-hero-deck">).*?(<\/p>)/, (_, a, b) => a + deck + b)
-      .replace(/(<div class="fmb-approved-hero-cta">)<a[^>]*>.*?<\/a>/, (_, a) => a + `<a href="${path}">Read the full story</a>`);
-    let html = await template.clone().text();
-    html = html
-      .replace(/<section class="fmb-app-brand-hero"[\s\S]*?<\/section>/, mobile)
-      .replace(/<a class="editorial-lead-story"[\s\S]*?<\/a>/, () => `<a class="editorial-lead-story" href="${path}"><img class="editorial-lead-image" src="${image}" alt="" fetchpriority="high"><span class="editorial-kicker">${label}</span><h1>${title}</h1><p>${deck}</p><span class="product-link">Read the full story <b>›</b></span></a>`)
-      .replace(/<div class="fmb-app-story-list">[\s\S]*?<\/div>\s*<\/section>/, () => `<div class="fmb-app-story-list">${rows}</div></section>`);
-    const next = rest.find(a => a.title && a.slug);
-    if (next) {
-      const nextPath = h(new URL(articlePublicUrl(next)).pathname);
-      html = html.replace(/<a class="network-product news"[\s\S]*?<\/a>/, () => `<a class="network-product news" href="${nextPath}"><h2>Latest stories</h2><h3 class="editorial-product-headline">${h(next.title)}</h3><p>${h(next.deck || next.summary || '')}</p><span class="product-link">Read the full story <b>›</b></span></a>`);
-    }
+    const html = renderNewsroomHome({
+      lead, rest: rest.filter(story => story.title && story.slug),
+      h: escapeHtml, articlePath: article => new URL(articlePublicUrl(article)).pathname,
+      publicImage,
+    });
     return hydratedHtml(template, html, 'public, max-age=60, stale-while-revalidate=300');
   } catch { return template; }
 }
