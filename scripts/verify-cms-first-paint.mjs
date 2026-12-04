@@ -50,6 +50,8 @@ assert.match(html, /\/news\/archive\//);
 assert.match(html, /cms-covers\/baesa-transmission.jpg/);
 assert.match(html, /Editorial illustration/);
 assert.doesNotMatch(html, /Design preview/);
+assert.equal((html.match(/data-fmb-newsletter-form/g) || []).length, 1);
+assert.match(html, /fmb-news-newsletter\.js/);
 response = await get('/news/current-story/');
 assert.equal(response.status,200);
 html = await response.text();
