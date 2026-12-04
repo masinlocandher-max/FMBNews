@@ -209,8 +209,8 @@ jobs:
           const browser = await chromium.launch({ headless: true });
           try {
             const cases = [
-              { name: 'desktop', viewport: { width: 1440, height: 1000 }, selector: '.network-home .editorial-lead-story h1' },
-              { name: 'mobile', viewport: { width: 390, height: 844 }, selector: '[data-fmb-mobile-home] [data-fmb-greeting-line]' },
+              { name: 'desktop', viewport: { width: 1440, height: 1000 }, selector: '.fmb-newsroom-edition main .lead h1' },
+              { name: 'mobile', viewport: { width: 390, height: 844 }, selector: '.fmb-newsroom-edition main .lead h1' },
             ];
 
             for (const test of cases) {
@@ -220,12 +220,12 @@ jobs:
                 timeout: 60000,
               });
               if (hasCurrentStory) {
-                await page.waitForFunction(
-                  () => document.documentElement.dataset.fmbCmsHome === 'live',
-                  null,
-                  { timeout: 30000 },
-                );
-                const visibleTitle = normalize(await page.locator(test.selector).first().textContent());
+                const heading = page.locator(test.selector);
+                await heading.waitFor({ state: 'visible', timeout: 30000 });
+                if (await page.locator('main h1').count() !== 1) {
+                  throw new Error(`${test.name} live newsroom must have exactly one lead headline.`);
+                }
+                const visibleTitle = normalize(await heading.textContent());
                 if (visibleTitle !== normalize(latest.title)) {
                   throw new Error(`${test.name} landing is stale. Expected "${latest.title}" but found "${visibleTitle}".`);
                 }
