@@ -270,7 +270,7 @@
 
 html[data-fmb-theme="dark"] .fmb-ref.fmb-network-landing{
   /* The approved dark signal red. #D71920 measures 2.63:1 on #0b0f11. */
-  --fmb-red-ink:#EF1B24;
+  --fmb-red-ink:#F53A3F;
   --fmb-rule:#2A2C2D;
   --fmb-muted:#BFC1C2;
   --fmb-paper:#0A0A0A;

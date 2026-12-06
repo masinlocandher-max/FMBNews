@@ -15,6 +15,10 @@
   --fmb-finish-red:#D71920;
   --fmb-finish-red-dark:#B20F16;
   --fmb-finish-red-light:#F53A3F;
+  /* Red as TEXT. Fills keep --fmb-finish-red: white type on #D71920 is 5.19:1.
+     As small type on newsroom black, #D71920 is only 3.8:1, so dark mode
+     sets this token to the lighter red. */
+  --fmb-finish-red-text:#D71920;
   --fmb-finish-silver:#BFC1C2;
   --fmb-finish-steel:#6D7072;
   --fmb-finish-line:rgba(20,20,20,.16);
@@ -33,6 +37,7 @@
   --fmb-finish-shadow-strong:0 28px 68px rgba(20,20,20,.18),0 8px 22px rgba(20,20,20,.08);
 }
 html[data-fmb-theme="dark"]{
+  --fmb-finish-red-text:#F53A3F;
   --fmb-finish-line:rgba(191,193,194,.18);
   --fmb-finish-shadow:0 18px 46px rgba(0,0,0,.34),0 4px 14px rgba(0,0,0,.24);
   --fmb-finish-shadow-strong:0 30px 76px rgba(0,0,0,.54),0 9px 24px rgba(0,0,0,.32);
@@ -124,7 +129,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
     max-width:62ch!important;color:#C8C4BD!important;font:500 clamp(14.5px,1.02vw,16.5px)/1.5 var(--fmb-finish-ui)!important
   }
   body.fmb-matte-system:not(.fmb-network-landing) :is(.world-kicker,.explainer-kicker,.sports-kicker,.fc-kicker,.brief-kicker,[class*="hero"] [class*="kicker"]){
-    color:var(--fmb-finish-red-light)!important;font:800 11px/1 var(--fmb-finish-ui)!important;letter-spacing:.16em!important;text-transform:uppercase!important
+    color:var(--fmb-finish-red-text)!important;font:800 11px/1 var(--fmb-finish-ui)!important;letter-spacing:.16em!important;text-transform:uppercase!important
   }
   /* The Explainer's statement of method is worth keeping where a reader sees
      it -- it is trust signalling on a desk whose whole claim is clarity -- so
@@ -185,7 +190,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
   }
   html:root body.fmb-ref.fmb-network-landing .editorial-lead-story{position:relative!important;padding-right:34px!important;border-top:5px solid var(--fmb-finish-red)!important}
   html:root body.fmb-ref.fmb-network-landing .editorial-lead-image{aspect-ratio:16/8.25!important;border:0!important;outline:0!important;box-shadow:var(--fmb-finish-shadow-strong)!important}
-  html:root body.fmb-ref.fmb-network-landing .editorial-kicker{margin-top:20px!important;color:var(--fmb-finish-red)!important}
+  html:root body.fmb-ref.fmb-network-landing .editorial-kicker{margin-top:20px!important;color:var(--fmb-finish-red-text)!important}
   html:root body.fmb-ref.fmb-network-landing .editorial-lead-story h1{max-width:18ch!important;font-size:clamp(56px,5.3vw,88px)!important;line-height:.88!important;letter-spacing:-.055em!important}
   html:root body.fmb-ref.fmb-network-landing .editorial-lead-story p{max-width:64ch!important;font-size:15px!important}
 
@@ -217,7 +222,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
   html:root body.fmb-ref.fmb-network-landing :is(.network-product.news,.network-product.world,.network-product.fact-check) :is(h2,.editorial-product-headline){color:#F5F3EF!important}
   html:root body.fmb-ref.fmb-network-landing .network-product.brief :is(h2,.editorial-product-headline,.briefing-number b,.briefing-number span){color:#fff!important}
   html:root body.fmb-ref.fmb-network-landing :is(.network-product.news,.network-product.world,.network-product.fact-check) p{color:#BFC1C2!important}
-  html:root body.fmb-ref.fmb-network-landing .network-product.brief p{color:rgba(255,255,255,.86)!important}
+  html:root body.fmb-ref.fmb-network-landing .network-product.brief p{color:#fff!important}
   html:root body.fmb-ref.fmb-network-landing :is(.network-product.news,.network-product.world,.network-product.fact-check) .product-link{color:var(--fmb-finish-red-light)!important}
   html:root body.fmb-ref.fmb-network-landing .network-product.brief .product-link{color:#fff!important}
   html:root body.fmb-ref.fmb-network-landing .network-product.brief .briefing-number{border-right-color:rgba(255,255,255,.28)!important}
@@ -271,7 +276,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
     align-items:end!important;margin:0 0 38px!important;padding:0 0 20px 20px!important;border-left:4px solid var(--fmb-finish-red)!important;border-bottom:1px solid var(--fmb-theme-line,var(--fmb-finish-line))!important
   }
   body.fmb-worldwide-route .world-feed-head h2{font-family:var(--fmb-finish-display)!important;font-size:clamp(42px,5vw,72px)!important;line-height:.9!important;letter-spacing:-.04em!important}
-  body.fmb-worldwide-route .edition-link{padding:12px 16px!important;border:1px solid var(--fmb-theme-line,var(--fmb-finish-line))!important;color:var(--fmb-finish-red)!important;background:transparent!important;font:760 11px/1 var(--fmb-finish-ui)!important}
+  body.fmb-worldwide-route .edition-link{padding:12px 16px!important;border:1px solid var(--fmb-theme-line,var(--fmb-finish-line))!important;color:var(--fmb-finish-red-text)!important;background:transparent!important;font:760 11px/1 var(--fmb-finish-ui)!important}
   body.fmb-worldwide-route .country-grid{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:24px!important}
   body.fmb-worldwide-route .country-card{
     position:relative!important;overflow:hidden!important;display:block!important;padding:0!important;
@@ -320,7 +325,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
     border-radius:0!important;background:transparent!important;box-shadow:none!important;color:var(--fmb-theme-ink,#141414)!important
   }
   body.fmb-daily-brief-route .brief-issue time,
-  body.brief-route .brief-issue time{color:var(--fmb-finish-red)!important;font:800 11px/1.25 var(--fmb-finish-ui)!important;letter-spacing:.08em!important;text-transform:uppercase!important}
+  body.brief-route .brief-issue time{color:var(--fmb-finish-red-text)!important;font:800 11px/1.25 var(--fmb-finish-ui)!important;letter-spacing:.08em!important;text-transform:uppercase!important}
   body.fmb-daily-brief-route .brief-issue h2,
   body.brief-route .brief-issue h2{margin:0 0 8px!important;font-family:var(--fmb-finish-display)!important;font-size:clamp(28px,2.7vw,40px)!important;font-weight:580!important;line-height:1!important;letter-spacing:-.028em!important}
   body.fmb-daily-brief-route .brief-issue p,
@@ -342,6 +347,10 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
   body.brief-route .brief-issue:first-child img{width:290px!important;height:190px!important}
   body.fmb-daily-brief-route .brief-method,
   body.brief-route .brief-method{margin:0!important;padding:48px 0!important;border:0!important;border-top:4px solid var(--fmb-finish-red)!important;background:var(--fmb-finish-paper-low)!important;color:#141414!important}
+  /* Dark: the paper panel kept its light ground while the theme turned its
+     headings and copy light (1.09:1). It takes the raised black instead. */
+  html[data-fmb-theme="dark"] body.fmb-daily-brief-route .brief-method,
+  html[data-fmb-theme="dark"] body.brief-route .brief-method{background:var(--fmb-finish-black-2)!important;color:#F5F3EF!important}
   body.fmb-daily-brief-route .brief-method-grid,
   body.brief-route .brief-method-grid{gap:38px!important}
   body.fmb-daily-brief-route .brief-method h3,
@@ -368,9 +377,9 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
   body.fmb-explainer-route .explained-list{gap:0!important}
   body.fmb-explainer-route .explained-item{margin:0!important;border:0!important;border-bottom:1px solid var(--fmb-theme-line,var(--fmb-finish-line))!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
   body.fmb-explainer-route .explained-item summary{grid-template-columns:76px minmax(0,1fr) 40px!important;padding:22px 18px!important}
-  body.fmb-explainer-route .explained-number{color:var(--fmb-finish-red)!important;font-size:11px!important}
+  body.fmb-explainer-route .explained-number{color:var(--fmb-finish-red-text)!important;font-size:11px!important}
   body.fmb-explainer-route .explained-title{color:var(--fmb-theme-ink,#141414)!important;font-family:var(--fmb-finish-display)!important;font-size:clamp(22px,2.1vw,30px)!important;font-weight:560!important;line-height:1.05!important}
-  body.fmb-explainer-route .explained-plus{color:var(--fmb-finish-red)!important}
+  body.fmb-explainer-route .explained-plus{color:var(--fmb-finish-red-text)!important}
   body.fmb-explainer-route .explained-item[open]{border-left:4px solid var(--fmb-finish-red)!important;background:var(--fmb-theme-surface,#fff)!important;box-shadow:var(--fmb-finish-shadow)!important}
   body.fmb-explainer-route .explained-body{padding:0 34px 34px 98px!important}
   body.fmb-explainer-route .explained-why{padding:22px!important;border-radius:0!important;background:var(--fmb-finish-black)!important;color:#F5F3EF!important}
@@ -401,7 +410,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
   body.fmb-matte-system .nc-article-hero{padding:74px 0 46px!important;background:var(--fmb-theme-bg,var(--fmb-finish-paper))!important;border-bottom:1px solid var(--fmb-theme-line,var(--fmb-finish-line))!important}
   body.fmb-matte-system .nc-article-hero-grid{display:grid!important;grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr)!important;gap:64px!important;align-items:end!important}
   body.fmb-matte-system .nc-article-hero h1{max-width:16ch!important;margin:10px 0 0!important;color:var(--fmb-theme-ink,#141414)!important;font-family:var(--fmb-finish-display)!important;font-size:clamp(56px,6.2vw,92px)!important;font-weight:560!important;line-height:.88!important;letter-spacing:-.055em!important;text-wrap:balance!important}
-  body.fmb-matte-system .nc-kicker{color:var(--fmb-finish-red)!important;font:800 11px/1 var(--fmb-finish-ui)!important;letter-spacing:.14em!important;text-transform:uppercase!important}
+  body.fmb-matte-system .nc-kicker{color:var(--fmb-finish-red-text)!important;font:800 11px/1 var(--fmb-finish-ui)!important;letter-spacing:.14em!important;text-transform:uppercase!important}
   body.fmb-matte-system .nc-article-deck{padding:0 0 4px 24px!important;border-left:4px solid var(--fmb-finish-red)!important;color:var(--fmb-theme-muted,#6D7072)!important;font:500 clamp(17px,1.5vw,21px)/1.58 var(--fmb-finish-ui)!important}
   body.fmb-matte-system .nc-article-meta{margin-top:34px!important;padding-top:16px!important;border-top:1px solid var(--fmb-theme-line,var(--fmb-finish-line))!important;color:var(--fmb-theme-muted,#6D7072)!important;font-family:var(--fmb-finish-ui)!important}
   body.fmb-matte-system .nc-story-media{padding:0 0 36px!important;background:var(--fmb-finish-black)!important}
@@ -412,7 +421,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
   body.fmb-matte-system .nc-article{padding:68px 0 104px!important;background:var(--fmb-theme-bg,var(--fmb-finish-paper))!important}
   body.fmb-matte-system .nc-article-layout{display:grid!important;grid-template-columns:250px minmax(0,1fr)!important;gap:58px!important;align-items:start!important}
   body.fmb-matte-system .nc-story-aside{position:sticky!important;top:82px!important;padding:22px!important;border:1px solid var(--fmb-theme-line,var(--fmb-finish-line))!important;border-top:4px solid var(--fmb-finish-red)!important;border-radius:0!important;background:var(--fmb-theme-surface,#fff)!important;box-shadow:var(--fmb-finish-shadow)!important}
-  body.fmb-matte-system .nc-story-aside dt{color:var(--fmb-finish-red)!important;font:800 9px/1.2 var(--fmb-finish-ui)!important;letter-spacing:.1em!important;text-transform:uppercase!important}
+  body.fmb-matte-system .nc-story-aside dt{color:var(--fmb-finish-red-text)!important;font:800 9px/1.2 var(--fmb-finish-ui)!important;letter-spacing:.1em!important;text-transform:uppercase!important}
   body.fmb-matte-system .nc-story-aside dd{margin-top:5px!important;color:var(--fmb-theme-ink,#141414)!important;font-family:var(--fmb-finish-display)!important;font-size:21px!important;line-height:1.05!important}
   body.fmb-matte-system .nc-share-button{width:100%!important;min-height:44px!important;border-radius:0!important;border:1px solid var(--fmb-finish-red)!important;background:var(--fmb-finish-red)!important;color:#fff!important}
   body.fmb-matte-system .nc-story-body{max-width:74ch!important}
@@ -450,7 +459,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
     margin:6px 0 8px!important;color:#F5F3EF!important;font-family:var(--fmb-finish-display)!important;font-size:clamp(28px,7.6vw,36px)!important;font-weight:560!important;line-height:.95!important;letter-spacing:-.035em!important
   }
   html:root body.fmb-mobile-first:not(.fmb-mobile-route-home) :is(.world-hero,.brief-archive-hero,.explainer-hero,.fc-hero,.sports-hero,.archive-hero) p{color:#C8C4BD!important;font-size:13px!important;line-height:1.45!important;margin:0 0 4px!important}
-  html:root body.fmb-mobile-first:not(.fmb-mobile-route-home) :is(.world-kicker,.explainer-kicker,[class*="hero"] [class*="kicker"]){color:var(--fmb-finish-red-light)!important}
+  html:root body.fmb-mobile-first:not(.fmb-mobile-route-home) :is(.world-kicker,.explainer-kicker,[class*="hero"] [class*="kicker"]){color:var(--fmb-finish-red-text)!important}
 
   /* The Explainer principles block -- "01 Made clear", "02 ...", the desk's own
      statement of method -- accounted for 479px of the 1250px a phone reader
@@ -515,7 +524,7 @@ body.fmb-matte-system{text-rendering:optimizeLegibility}
   /* Brief: one featured issue, then open editorial rows. */
   html:root body.fmb-mobile-first.fmb-mobile-route-brief .brief-issues{padding:24px 16px 56px!important}
   html:root body.fmb-mobile-first.fmb-mobile-route-brief .brief-issue{grid-template-columns:minmax(0,1fr) 94px!important;gap:14px!important;padding:16px 0!important;border:0!important;border-bottom:1px solid var(--fmb-theme-line,#D8D6D1)!important;border-radius:0!important;background:transparent!important;box-shadow:none!important}
-  html:root body.fmb-mobile-first.fmb-mobile-route-brief .brief-issue time{grid-column:1!important;color:var(--fmb-finish-red)!important}
+  html:root body.fmb-mobile-first.fmb-mobile-route-brief .brief-issue time{grid-column:1!important;color:var(--fmb-finish-red-text)!important}
   html:root body.fmb-mobile-first.fmb-mobile-route-brief .brief-issue>div{grid-column:1!important}
   html:root body.fmb-mobile-first.fmb-mobile-route-brief .brief-issue img{grid-column:2!important;grid-row:1/3!important;width:94px!important;height:82px!important;border:0!important;border-radius:0!important;box-shadow:none!important}
   html:root body.fmb-mobile-first.fmb-mobile-route-brief .brief-issue h2{font-family:var(--fmb-finish-display)!important;font-size:20px!important;line-height:1.04!important}

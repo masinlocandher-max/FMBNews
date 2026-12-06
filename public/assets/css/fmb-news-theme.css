@@ -814,3 +814,82 @@ body.fmb-fact-check-route :is(.fc-panel,.fc-card,.fc-legend){
    directly above 179px of another. CLAUDE.md keeps one canonical shell, and
    that is .mast, so the route's private header goes. */
 html:root body .fmb-hz-header{display:none!important}
+
+/* Archive panels are forced to #fff by fmb-news-network-hardfix.css in every
+   theme, so in Dark the World archive heading and copy sat light-on-white
+   (1.11:1). They take the theme surface. */
+html[data-fmb-theme="dark"] body.fmb-ref :is(.archive-panel,.archive-list,.archive-results){background:var(--fmb-theme-surface)!important;color:var(--fmb-theme-ink)!important}
+
+/* ============================================================================
+   Contrast sweep, December 2026
+   ============================================================================
+   Measured with an automated pass over every visible text node on fourteen
+   routes, at 390 and 1440, in both appearances (WCAG AA: 4.5:1 body, 3:1
+   large). These are the components whose colour was only ever set for Light,
+   or which hard-code a white panel. Values are the approved palette.
+   ========================================================================== */
+
+/* Home: the Entertainment rail is newsroom black in BOTH themes. */
+html:root body.fmb-ref.fmb-network-landing .editorial-feature .editorial-kicker{color:#F53A3F!important}
+
+/* About: --fmb-brand-plum is text-only and was #141414 in Dark (1.07:1). */
+html[data-fmb-theme="dark"] body.fmb-matte-system{--fmb-brand-plum:#F5F3EF}
+
+/* Horoscope: Light-only tokens on a dark ground. */
+html[data-fmb-theme="dark"] .fmb-horoscope-page .fmb-feature-week,
+html[data-fmb-theme="dark"] .fmb-reading-details strong{color:var(--fmb-theme-ink)!important}
+html[data-fmb-theme="dark"] :is(.fmb-reading-kicker,.fmb-hz-kicker){color:#F53A3F!important}
+/* Phone only: the zodiac cards are dark there; at desktop they stay pale. */
+@media (max-width:699px){html[data-fmb-theme="dark"] .fmb-zodiac-range{color:var(--fmb-theme-muted)!important}}
+
+/* Fact Check index count and dates. Verdict colours are deliberately untouched. */
+html[data-fmb-theme="dark"] body .fc-toolbar span,
+html[data-fmb-theme="dark"] body .fc-card-date{color:var(--fmb-theme-muted)!important}
+
+/* Archived articles: the archive notice is a fixed pale panel; the
+   continue-reading headline used the Light ink. */
+html[data-fmb-theme="dark"] body.fmb-ref .archive-notice{background:var(--fmb-theme-surface)!important;color:var(--fmb-theme-ink)!important}
+html[data-fmb-theme="dark"] body.fmb-ref .continue-reading strong{color:var(--fmb-theme-ink)!important}
+/* Archived-article furniture only; current stories (.news-story-route) set
+   their own captions on a dark media band. */
+html[data-fmb-theme="dark"] body.fmb-ref:not(.news-story-route) .article-shell :is(.article-date,figcaption,.image-rights){color:var(--fmb-theme-muted)!important}
+html[data-fmb-theme="light"] body.fmb-ref:not(.news-story-route) .article-shell :is(.article-date,figcaption,.image-rights){color:#5F6264!important}
+
+/* Search results were white cards under light type in Dark. */
+html[data-fmb-theme="dark"] body.fmb-ref .audit-result{background:var(--fmb-theme-surface)!important;color:var(--fmb-theme-ink)!important}
+
+/* Archive index: plum-grey dates and the plum "Go to current" link. */
+html[data-fmb-theme="dark"] body.fmb-ref .archive-row time{color:var(--fmb-theme-muted)!important}
+html[data-fmb-theme="dark"] body.fmb-ref .section-title a{color:#F53A3F!important}
+
+/* World: archive-card dates (#D71920 is 3.55:1 on the raised black) and the
+   photo-standard note, which was 4.26:1 grey on its own beige panel. */
+html[data-fmb-theme="dark"] body.fmb-ref .archive-card strong{color:#F53A3F!important}
+body.fmb-ref :is(.world-note,.edition-note){color:#55585A!important}
+html[data-fmb-theme="dark"] body.fmb-ref :is(.world-note,.edition-note){background:var(--fmb-theme-surface-soft)!important;color:var(--fmb-theme-muted)!important}
+
+/* Remaining red labels on dark grounds take the dark-theme text red. */
+html[data-fmb-theme="dark"] body.fmb-ref :is(.article-shell a.back,.continue-reading span,.audit-result small){color:#F53A3F!important}
+/* Horoscope reading labels sit on tinted panels: darker red in Light,
+   lighter red in Dark. The disclaimer note was 4.25:1. */
+html[data-fmb-theme="light"] .fmb-reading-details span{color:#B20F16!important}
+html[data-fmb-theme="dark"] .fmb-reading-details span{color:#F53A3F!important}
+html[data-fmb-theme="light"] .fmb-entertainment-note{color:#5F5B55!important}
+html[data-fmb-theme="light"] body .fc-card-date{color:#5F6264!important}
+
+/* World: the lead edition card is newsroom black with light type
+   (fmb-news-sitewide-material.css), but the transparent-card rule above in
+   this file also matched it, so in Light its headline sat #F5F3EF on paper
+   (1.00:1). The lead keeps its black ground. */
+html:root body.fmb-ref.fmb-worldwide-route .country-card:first-child{background:var(--fmb-finish-black,#0A0A0A)!important}
+
+/* Story pages that carry their own .nc-site-header: the header ground follows
+   the theme, but its links were painted white for a dark header -- invisible
+   on paper in Light, the row that also holds the appearance control. */
+html:root body.fmb-matte-system .nc-site-header .nc-site-links a{color:var(--fmb-theme-ink)!important}
+
+/* Skip links: a white focus box under light type in Dark. */
+html[data-fmb-theme="dark"] body :is(.nc-skip,.fmb-about-skip,.skip-link):focus{background:#F5F3EF!important;color:#0A0A0A!important}
+
+/* Phone Daily Brief: the latest-issue card is black in both themes. */
+html:root body.fmb-mobile-first .brief-issue:first-child .edition-archive-label{color:#F53A3F!important}
