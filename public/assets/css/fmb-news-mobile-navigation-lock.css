@@ -706,8 +706,12 @@ body.fmb-mobile-first:not(.fmb-mobile-route-home) .fmb-mobile-product-rail a[ari
     background:#fffdf8!important;
     border-color:#d5cfc5!important;
   }
+  /* The feature tile is newsroom black in both themes (fmb-news-sitewide-
+     material.css sets it last), and its type is off-white. A paper-coloured
+     shade here washed the photo to ivory under white type -- unreadable. The
+     shade follows the tile, not the page. */
   html[data-fmb-theme="light"] body.fmb-mobile-first.fmb-mobile-route-home .fmb-feature-shade{
-    background-image:linear-gradient(90deg,rgba(255,253,248,.94),rgba(255,253,248,.6) 62%,rgba(255,253,248,.2))!important;
+    background-image:linear-gradient(90deg,rgba(9,10,11,.92),rgba(9,10,11,.55) 62%,rgba(9,10,11,.2))!important;
   }
 
   /* The lead copy sits on paper in light mode, not on the dark hero ground. */
@@ -1840,8 +1844,10 @@ body.fmb-mobile-first:not(.fmb-mobile-route-home) .fmb-mobile-product-rail a[ari
   body.fmb-mobile-first .fmb-mobile-live-strip{
     display:flex!important;align-items:center!important;justify-content:space-between!important;
     gap:12px!important;padding:6px 16px!important;min-height:26px!important;
-    background:var(--fmb-shell-bg,transparent)!important;
-    border-bottom:1px solid var(--fmb-shell-line,rgba(20,20,20,.12))!important;
+    /* Theme-aware tokens: the --fmb-shell-* set is defined for Light only,
+       which left a pale strip with near-invisible type in Dark. */
+    background:transparent!important;
+    border-bottom:1px solid var(--fmb-mobile-rule,rgba(20,20,20,.12))!important;
   }
   body.fmb-mobile-first .fmb-mobile-live-clock{
     display:flex!important;align-items:baseline!important;justify-content:space-between!important;
@@ -1850,11 +1856,11 @@ body.fmb-mobile-first:not(.fmb-mobile-route-home) .fmb-mobile-product-rail a[ari
   }
   body.fmb-mobile-first .fmb-mobile-live-clock [data-fmb-local-date]{
     font-size:9.5px!important;font-weight:700!important;letter-spacing:.09em!important;
-    text-transform:uppercase!important;color:var(--fmb-shell-muted,#6D7072)!important;
+    text-transform:uppercase!important;color:var(--fmb-mobile-muted,#6D7072)!important;
   }
   body.fmb-mobile-first .fmb-mobile-live-clock [data-fmb-local-time]{
     font-size:10.5px!important;font-weight:800!important;letter-spacing:.04em!important;
-    color:var(--fmb-shell-ink,#141414)!important;white-space:nowrap!important;
+    color:var(--fmb-mobile-white,#141414)!important;white-space:nowrap!important;
   }
 }
 
