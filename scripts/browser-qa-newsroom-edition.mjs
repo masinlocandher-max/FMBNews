@@ -100,11 +100,13 @@ try {
       }
     }
     if (width===390) {
-      for (const [mode,status,copy] of [['empty',200,'No current edition is available.'],['outage',503,'The latest edition couldn’t be loaded.']]) {
+      for (const mode of ['empty','outage']) {
         briefMode=mode;
-        assert.equal((await page.goto(home+'/news/fmb-brief/live/')).status(),status);
-        assert(await page.getByText(copy,{exact:false}).isVisible());
-        assert(await page.getByRole('link',{name:'Browse dated editions'}).isVisible());
+        const result=await page.goto(home+'/news/fmb-brief/live/');
+        assert.equal(result.status(),200,mode);
+        assert.match(new URL(page.url()).pathname,/^\/news\/fmb-brief-[a-z]+-\d{1,2}-\d{4}\/$/);
+        assert(await page.locator('.brief-story').count()>0,mode);
+        assert(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth),mode);
       }
       briefMode='ready';
     }
