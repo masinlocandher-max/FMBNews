@@ -380,19 +380,74 @@ function hydratedHtml(template, html, cacheControl) {
   return withWorkerMarker(new Response(html, { status: 200, headers }), { 'Cache-Control': cacheControl });
 }
 
+async function serveCmsSearch(request, env) {
+  const template = await serveAsset(request, env, '/news/search/');
+  if (request.method !== 'GET' || template.status !== 200) return template;
+  const html = await template.text();
+  let current = [], archiveOnly = false;
+  try {
+    current = (await listPublishedArticles()).filter(a => a.slug && a.title).map(a => {
+      const path = new URL(articlePublicUrl(a)).pathname;
+      return {
+        title: a.title, url: path.startsWith('/news/') ? path : '/news/' + encodeURIComponent(a.slug) + '/',
+        type: 'FMB News', text: [a.deck, a.summary, a.seo_description, a.category, a.region].filter(Boolean).join(' '),
+      };
+    });
+  } catch { archiveOnly = true; }
+
+  const rendered = html.replace(/<script>const INDEX=(\[[\s\S]*?\]);const q=/, (match, archiveJson) => {
+    try {
+      const seen = new Set();
+      const all = [...current, ...JSON.parse(archiveJson)].filter(item => {
+        const key = item.url.replace(/\/(?=#|$)/, '');
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      });
+      const json = JSON.stringify(all).replace(/</g, '\\u003c').replace(/\u2028/g, '\\u2028').replace(/\u2029/g, '\\u2029');
+      const warning = archiveOnly ? '<p role="status">Search is showing archive results only. Latest stories are temporarily unavailable.</p>' : '';
+      return warning + '<script>const INDEX=' + json + ';const q=';
+    } catch { return match; }
+  });
+  return hydratedHtml(template, rendered, archiveOnly ? 'no-store' : 'public, max-age=60, stale-while-revalidate=120');
+}
+
+// Release-owned full articles that ship with the Worker. Never use CMS-only
+// links as the outage fallback: they may fail during the same incident.
+const evergreenStories = [
+  '/news/pax-silica-philippines/',
+  '/news/ai-water-consumption-responsible-ai-philippines/',
+  '/news/subic-aeta-landfill/',
+];
+
+async function serveNewsroomArchiveFallback(request, env, template, unavailable) {
+  const stories = await Promise.all(evergreenStories.map(async path => {
+    try {
+      const asset = await serveAsset(request, env, path, new URLSearchParams());
+      if (!asset.ok) return null;
+      const html = await asset.text();
+      const title = html.match(/<h1[^>]*>([^<]+)<\/h1>/i)?.[1];
+      const date = html.match(/<meta property="article:published_time" content="(\d{4}-\d{2}-\d{2})/i)?.[1];
+      if (!title || !date || !/<article class="nc-article"/i.test(html)) return null;
+      return {path, title, date};
+    } catch { return null; }
+  }));
+  return hydratedHtml(template, renderNewsroomFallback({unavailable, stories:stories.filter(Boolean)}), 'no-store');
+}
+
 async function serveCmsHome(request, env) {
   const template = await serveAsset(request, env, '/news/');
   if (request.method !== 'GET' || template.status !== 200) return template;
   try {
     const [lead, ...rest] = await listPublishedArticles({ limit: 6 });
-    if (!lead?.title || !lead?.slug) return hydratedHtml(template, renderNewsroomFallback(), 'public, max-age=60');
+    if (!lead?.title || !lead?.slug) return serveNewsroomArchiveFallback(request, env, template, false);
     const html = renderNewsroomHome({
       lead, rest: rest.filter(story => story.title && story.slug),
       h: escapeHtml, articlePath: article => new URL(articlePublicUrl(article)).pathname,
       publicImage,
     });
     return hydratedHtml(template, html, 'public, max-age=60, stale-while-revalidate=300');
-  } catch { return hydratedHtml(template, renderNewsroomFallback({unavailable: true}), 'no-store'); }
+  } catch { return serveNewsroomArchiveFallback(request, env, template, true); }
 }
 
 function injectArticleMetadata(html, article, slug) {
@@ -508,32 +563,61 @@ async function briefCms(table, params) {
   return rows;
 }
 
-async function serveDailyBrief(request, env) {
-  const template = await serveAsset(request, env, '/news/fmb-brief/live/');
-  if (request.method !== 'GET' || template.status !== 200) return template;
-  let body = '', status = 200;
-  const h = escapeHtml;
-  const empty = detail => `<section class="brief-live-empty"><h1>FMB Daily Brief</h1><p>${detail}</p><a href="${briefArchive}">Browse dated editions</a></section>`;
+function noStoreRedirect(path) {
+  return withWorkerMarker(new Response(null, {
+    status: 302,
+    headers: {'Location': path, 'Cache-Control': 'no-store'},
+  }));
+}
+
+async function latestReadableDatedBrief(request, env) {
   try {
-    const [edition] = await briefCms('news_editions',{
+    const archive = await serveAsset(request, env, briefArchive, new URLSearchParams());
+    if (!archive.ok) return null;
+    const matches = Array.from((await archive.text()).matchAll(
+      /<a class="brief-issue" href="(\/news\/fmb-brief-[a-z]+-\d{1,2}-\d{4}\/)"\s*>\s*<time datetime="(\d{4}-\d{2}-\d{2})">/gi
+    ));
+    matches.sort((a, b) => b[2].localeCompare(a[2]));
+    for (const [, path] of matches) {
+      try {
+        const issue = await serveAsset(request, env, path, new URLSearchParams());
+        if (issue.ok && /text\/html/i.test(issue.headers.get('Content-Type') || '') &&
+            /<(?:article|section)\b[^>]*class="[^"]*\bbrief-story\b/i.test(await issue.text())) return path;
+      } catch { /* Try the next dated edition. */ }
+    }
+  } catch { /* The newsroom still offers individual stories. */ }
+  return null;
+}
+
+async function serveDailyBrief(request, env) {
+  if (request.method === 'HEAD') {
+    const result = await serveDailyBrief(new Request(request.url, {headers: request.headers}), env);
+    return new Response(null, {status: result.status, headers: result.headers});
+  }
+  const template = await serveAsset(request, env, '/news/fmb-brief/live/');
+  if (request.method !== 'GET') return template;
+  try {
+    const editions = await briefCms('news_editions', {
       select:'id,edition_date,title,deck,hero_image_url,hero_image_credit',
-      edition_type:'eq.brief',status:'eq.published',is_archived:'eq.false',order:'edition_date.desc,published_at.desc',limit:'1',
+      edition_type:'eq.brief',status:'eq.published',is_archived:'eq.false',
+      edition_date:'lte.' + new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Manila'}).format(new Date()),
+      order:'edition_date.desc,published_at.desc',limit:'3',
     });
-    if (edition?.id && edition.title) {
-      const entries = (await briefCms('news_edition_entries',{
+    for (const edition of editions) {
+      if (!edition?.id || !edition.title || !/^\d{4}-\d{2}-\d{2}$/.test(edition.edition_date || '')) continue;
+      const entries = await briefCms('news_edition_entries', {
         select:'entry_key,country,section,category,headline,verified_fact,why_it_matters,reputation_implication,opportunity_risk,source_links,image_url,image_credit',
         edition_id:`eq.${edition.id}`,order:'sort_order.asc,created_at.asc',
-      })).filter(entry => entry.headline);
-      if (entries.length) body = renderBriefIssue(edition,entries,{h,link:validHttps});
+      });
+      if (!entries.length || entries.some(entry => typeof entry?.headline !== 'string' || !entry.headline.trim() || typeof entry.verified_fact !== 'string' || !entry.verified_fact.trim()) || !template.ok) continue;
+      const body = renderBriefIssue(edition, entries, {h:escapeHtml,link:validHttps});
+      const original = await template.text();
+      const html = original.replace(/<div data-cms-edition="brief">[\s\S]*?<\/div><noscript>[\s\S]*?<\/noscript><\/div>/i, () => `<div data-newsroom-brief-issue>${body}</div>`);
+      if (html !== original) return hydratedHtml(template, html, 'public, max-age=60, stale-while-revalidate=300');
+      break;
     }
-    if (!body) body = empty('No current edition is available. Earlier editions are still in the archive.');
-  } catch {
-    status = 503;
-    body = empty('The latest edition couldn’t be loaded. You can still read the dated editions.');
-  }
-  const html = (await template.text()).replace(/<div data-cms-edition="brief">[\s\S]*?<\/div><noscript>[\s\S]*?<\/noscript><\/div>/i, () => `<div data-newsroom-brief-issue>${body}</div>`);
-  const rendered = hydratedHtml(template, html, status === 200 ? 'public, max-age=60, stale-while-revalidate=300' : 'no-store');
-  return status === 200 ? rendered : new Response(rendered.body, {status,headers:rendered.headers});
+  } catch { /* Prefer a complete dated edition over an empty or broken page. */ }
+  return noStoreRedirect(await latestReadableDatedBrief(request, env) || '/news/#latest');
 }
 
 export default {
@@ -567,6 +651,7 @@ export default {
       return withWorkerMarker(Response.redirect(url.toString(), 308));
     }
 
+    if (/^\/news\/search(?:\/index\.html)?\/?$/.test(url.pathname)) return serveCmsSearch(request, env);
     if (url.pathname === '/news/') {
       return serveCmsHome(request, env);
     }
