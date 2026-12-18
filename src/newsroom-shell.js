@@ -9,7 +9,7 @@ const footer = [
   ['Horoscope','/news/horoscope/'], ['RSS','/news/feed.xml'], ['Submit a story','/news/submit/'],
   ['Corrections','/news/corrections/'], ['Privacy','/news/privacy/'], ['Terms','/news/terms/'],
 ];
-export const newsroomShellCss = '<link rel="stylesheet" href="/news/assets/css/fmb-newsroom-shell.css?v=20261204a">';
+export const newsroomShellCss = '<link rel="stylesheet" href="/news/assets/css/fmb-newsroom-shell.css?v=20261217b">';
 const pathnameOf = pathname => pathname.replace(/\/index\.html$/i, '/').replace(/\/?$/, '/');
 
 export function newsroomHeader(pathname) {
