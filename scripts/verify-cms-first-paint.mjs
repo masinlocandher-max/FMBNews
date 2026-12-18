@@ -4,6 +4,7 @@ import worker from '../src/worker.js';
 
 const root = 'https://www.francinemariebautista.com';
 const home = await readFile(new URL('../dist/news/index.html', import.meta.url), 'utf8');
+const search = await readFile(new URL('../dist/news/search/index.html', import.meta.url), 'utf8');
 const reader = await readFile(new URL('../dist/news/read/index.html', import.meta.url), 'utf8');
 const coveredSlug = 'house-system-loss-bill-january-fit-all-rates';
 const covered = {slug:coveredSlug,title:'Power bill covered',canonical_path:'/news/'+coveredSlug+'/'};
@@ -32,6 +33,7 @@ const env = { ASSETS: { async fetch(request) {
   const path = new URL(request.url).pathname;
   const headers = {'Content-Type':'text/html',ETag:'"asset-only"'};
   if (path === '/news/') return new Response(home,{headers});
+  if (path === '/news/search/') return new Response(search,{headers});
   if (path === '/news/read/') return new Response(reader,{headers});
   if (path === '/news/archive/') return new Response('Existing archive',{headers});
   return new Response('Missing static asset',{status:404});
@@ -52,6 +54,15 @@ assert.match(html, /Editorial illustration/);
 assert.doesNotMatch(html, /Design preview/);
 assert.equal((html.match(/data-fmb-newsletter-form/g) || []).length, 1);
 assert.match(html, /fmb-news-newsletter\.js/);
+assert.match(html, /datetime="2026-12-03">Published/);
+assert.match(html, /fmb-newsroom-shell\.css\?v=20261217b/);
+const searchIndex = html => JSON.parse(html.match(/const INDEX=(\[[\s\S]*?\]);const q=/)[1]);
+const originalSearch = searchIndex(search);
+const liveSearch = searchIndex(await (await get('/news/search/')).text());
+assert.equal(liveSearch.filter(item => item.url === '/news/current-story/').length, 1);
+assert.match(liveSearch[0].title, /Current & verified/);
+assert.ok(liveSearch.some(item => item.url === originalSearch[0].url));
+
 response = await get('/news/current-story/');
 assert.equal(response.status,200);
 html = await response.text();
@@ -82,4 +93,10 @@ assert.equal(response.headers.has('x-robots-tag'),false);
 assert.equal(response.headers.get('retry-after'),'60');
 assert.match(await response.text(),/temporarily unavailable/);
 assert.equal((await get('/news/')).status,200);
+response = await get('/news/search/');
+assert.equal(response.headers.get('Cache-Control'), 'no-store');
+const fallbackSearch = await response.text();
+assert.match(fallbackSearch, /Search is showing archive results only/);
+assert.deepEqual([...new Set(searchIndex(fallbackSearch).map(item=>item.url.replace(/\/(?=#|$)/, "")))], [...new Set(originalSearch.map(item=>item.url.replace(/\/(?=#|$)/, "")))]);
+
 console.log('CMS homepage and full reader work without JavaScript; archive, empty feed, missing article and lookup outage verified.');
